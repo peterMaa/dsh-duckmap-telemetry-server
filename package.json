@@ -1,0 +1,30 @@
+{
+  "name": "dsh-duckmap-telemetry-server",
+  "version": "0.1.0",
+  "description": "Production-grade telemetry ingestion & governance server for the open-source dsh-duckmap plugin.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "dev": "tsc -p tsconfig.json && node dist/index.js",
+    "test": "npm run build && node --test --test-concurrency=1 \"tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "@fastify/type-provider-typebox": "^5.1.0",
+    "@sinclair/typebox": "^0.34.28",
+    "fastify": "^5.2.1",
+    "mysql2": "^3.14.0",
+    "pino": "^9.6.0",
+    "prom-client": "^15.1.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "typescript": "^5.9.0"
+  }
+}

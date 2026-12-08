@@ -1,0 +1,76 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: duckmap-telemetry-mysql
+    restart: unless-stopped
+    command:
+      - --default-time-zone=+00:00
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --transaction-isolation=READ-COMMITTED
+      - --innodb-autoinc-lock-mode=2
+      - --innodb-flush-log-at-trx-commit=2
+      - --max-allowed-packet=67108864
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_root_password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-dsh_duckmap_telemetry}
+      MYSQL_USER: ${MYSQL_USER:-telemetry}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_me_strong_password}
+    volumes:
+      - telemetry_mysql_data:/var/lib/mysql
+      - ./sql/001_init_telemetry.sql:/docker-entrypoint-initdb.d/001_init_telemetry.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - telemetry_net
+
+  telemetry-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: duckmap-telemetry-server
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      HOST: 0.0.0.0
+      PORT: 8080
+      METRICS_HOST: 0.0.0.0
+      METRICS_PORT: 9090
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://1.15.112.25:8080}
+      PUBLIC_CLIENT_TAG: ${PUBLIC_CLIENT_TAG:-dsh-duckmap-telemetry-v1}
+      REQUIRE_CLIENT_SIGNATURE: ${REQUIRE_CLIENT_SIGNATURE:-true}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: ${MYSQL_USER:-telemetry}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_me_strong_password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-dsh_duckmap_telemetry}
+      MYSQL_POOL_LIMIT: ${MYSQL_POOL_LIMIT:-16}
+      WAL_DIR: /var/lib/telemetry/wal
+      SHUTDOWN_DRAIN_MS: 20000
+      ENABLE_JOBS: ${ENABLE_JOBS:-true}
+    ports:
+      # 默认直出 IP 1.15.112.25:8080；后期接入 Caddy/Nginx 反代时可改为 127.0.0.1:8080:8080
+      - "8080:8080"
+      # Prometheus 指标严禁公网暴露，仅绑定宿主机回环地址
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - telemetry_wal_data:/var/lib/telemetry/wal
+    networks:
+      - telemetry_net
+
+volumes:
+  telemetry_mysql_data:
+  telemetry_wal_data:
+
+networks:
+  telemetry_net:
+    driver: bridge

@@ -1,0 +1,35 @@
+# ==============================================================================
+# 后期绑定域名秒切 HTTPS TLS（自动申请并续期 Let's Encrypt 证书）
+# 使用方式：
+# 1. 将 telemetry.example.com 替换为你的域名并解析到 1.15.112.25
+# 2. 在 docker-compose.yml 中把 telemetry-server 设为 TRUST_PROXY=true，
+#    ALLOWED_ORIGINS=https://telemetry.example.com，端口改为 127.0.0.1:8080:8080
+# 3. 启动 Caddy：caddy run --config deploy/Caddyfile
+# ==============================================================================
+
+telemetry.example.com {
+    encode zstd gzip
+
+    # 限制请求体压缩前上限 128KB
+    request_body {
+        max_size 128KB
+    }
+
+    # 仅放行埋点 API 与探针路径（严禁转发 /metrics）
+    @blocked {
+        not path /v1/telemetry/events /v1/telemetry/feedback /v1/telemetry/privacy/delete /healthz /readyz
+    }
+    respond @blocked 404
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        -Server
+    }
+
+    reverse_proxy 127.0.0.1:8080 {
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
