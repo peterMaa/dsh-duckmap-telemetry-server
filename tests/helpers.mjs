@@ -224,6 +224,100 @@ export class InMemoryPrivacyRepo {
   }
 }
 
+export class InMemoryAdminRepo {
+  constructor(eventRepo, feedbackRepo) {
+    this.eventRepo = eventRepo
+    this.feedbackRepo = feedbackRepo
+    this.triageMap = new Map()
+  }
+
+  async getOverview(days) {
+    const events = this.eventRepo.events
+    return {
+      days,
+      summary: {
+        dau: this.eventRepo.dailyActive.size,
+        wau: this.eventRepo.dailyActive.size,
+        mau: this.eventRepo.dailyActive.size,
+        stickiness_pct: this.eventRepo.dailyActive.size > 0 ? 100 : 0,
+        total_opted_in_users: this.eventRepo.users.size,
+        window_sessions: this.eventRepo.sessions.size,
+        window_events: events.length,
+        tool_calls: events.filter((e) => e.event_name === 'tool.invoked').length,
+        tool_error_rate_pct: 0,
+        open_feedback_count: this.feedbackRepo.items.filter((_, idx) => (this.triageMap.get(idx + 1) ?? 0) === 0).length,
+        pending_deletions_count: 0,
+      },
+      daily_trend: [],
+      models: [],
+      versions: [],
+      features: [],
+      tools: [],
+      errors: [],
+      platforms: [],
+      recent_events: events.slice(0, 30).map((e) => ({
+        event_id: e.event_id,
+        uid_preview: `${e.uid.slice(0, 8)}…${e.uid.slice(-4)}`,
+        event_source: e.event_source,
+        event_type: e.event_type,
+        event_name: e.event_name,
+        dsh_version: e.dsh_version,
+        plugin_version: e.plugin_version,
+        model_provider: e.model_provider,
+        model_name: e.model_name,
+        status: e.status,
+        duration_ms: e.duration_ms,
+        error_code: e.error_code,
+        server_ts: new Date(e.server_ts_ms).toISOString(),
+      })),
+    }
+  }
+
+  async listFeedback(query) {
+    const all = this.feedbackRepo.items.map((fb, idx) => ({
+      id: idx + 1,
+      feedback_id: fb.feedback_id,
+      uid_preview: `${fb.uid.slice(0, 8)}…${fb.uid.slice(-4)}`,
+      session_id: fb.session_id,
+      category: fb.category,
+      rating: fb.rating,
+      comment: fb.comment,
+      context_tags: fb.context_tags ?? [],
+      dsh_version: fb.dsh_version,
+      plugin_version: fb.plugin_version,
+      model_provider: fb.model_provider,
+      model_name: fb.model_name,
+      os_name: fb.os_name,
+      locale: fb.locale,
+      triage_status: this.triageMap.get(idx + 1) ?? 0,
+      client_ts: new Date(fb.client_ts_ms).toISOString(),
+      server_ts: new Date(fb.server_ts_ms).toISOString(),
+    }))
+    const counts = { '0': 0, '1': 0, '2': 0, '3': 0 }
+    for (const item of all) counts[String(item.triage_status)] += 1
+    const filtered = all.filter((item) => {
+      if (query.status !== undefined && item.triage_status !== query.status) return false
+      if (query.category && query.category !== 'all' && item.category !== query.category) return false
+      if (query.q && !item.comment.includes(query.q)) return false
+      return true
+    })
+    const start = (query.page - 1) * query.limit
+    return {
+      items: filtered.slice(start, start + query.limit),
+      total: filtered.length,
+      page: query.page,
+      limit: query.limit,
+      counts_by_status: counts,
+    }
+  }
+
+  async updateFeedbackTriage(id, triageStatus) {
+    if (id < 1 || id > this.feedbackRepo.items.length) return false
+    this.triageMap.set(id, triageStatus)
+    return true
+  }
+}
+
 export async function createTestHarness(envOverrides = {}, opts = {}) {
   const walDir = await fs.mkdtemp(path.join(os.tmpdir(), 'duckmap-telemetry-test-'))
   const config = loadConfig({
@@ -238,6 +332,7 @@ export async function createTestHarness(envOverrides = {}, opts = {}) {
   const eventRepo = new InMemoryEventRepo()
   const feedbackRepo = new InMemoryFeedbackRepo()
   const privacyRepo = new InMemoryPrivacyRepo(eventRepo)
+  const adminRepo = new InMemoryAdminRepo(eventRepo, feedbackRepo)
 
   const sink = new MemoryQueueSink(
     eventRepo,
@@ -265,6 +360,7 @@ export async function createTestHarness(envOverrides = {}, opts = {}) {
     eventRepo,
     feedbackRepo,
     privacyRepo,
+    adminRepo,
     isShuttingDown: () => shuttingDown,
     now: opts.now,
   })
@@ -279,6 +375,7 @@ export async function createTestHarness(envOverrides = {}, opts = {}) {
     eventRepo,
     feedbackRepo,
     privacyRepo,
+    adminRepo,
     walDir,
     setShuttingDown(v) {
       shuttingDown = v

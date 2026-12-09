@@ -4,8 +4,14 @@ import type { AppConfig } from './config.js'
 import { ERROR_CODES } from './contracts/constants.js'
 import { generateUuidV7, noopCountryResolver, type CountryResolver } from './ingest/enricher.js'
 import type { EventSink } from './ingest/sink.js'
-import type { EventRepository, FeedbackRepository, PrivacyRepository } from './ingest/types.js'
+import type {
+  AdminRepository,
+  EventRepository,
+  FeedbackRepository,
+  PrivacyRepository,
+} from './ingest/types.js'
 import { TelemetryMetrics } from './observability/metrics.js'
+import { registerAdminRoutes } from './routes/admin.js'
 import { registerHealthRoutes } from './routes/health.js'
 import { registerPrivacyRoutes } from './routes/privacy.js'
 import { registerTelemetryRoutes } from './routes/telemetry.js'
@@ -21,6 +27,7 @@ export interface BuildAppDeps {
   eventRepo: EventRepository
   feedbackRepo: FeedbackRepository
   privacyRepo: PrivacyRepository
+  adminRepo?: AdminRepository
   rateLimiter?: TelemetryRateLimiter
   countryResolver?: CountryResolver
   isShuttingDown: () => boolean
@@ -204,6 +211,13 @@ export function buildApp(deps: BuildAppDeps): FastifyInstance {
     rateLimiter,
     metrics: deps.metrics,
     isShuttingDown: deps.isShuttingDown,
+    now: nowFn,
+  })
+
+  registerAdminRoutes(app, {
+    config: deps.config,
+    sink: deps.sink,
+    adminRepo: deps.adminRepo,
     now: nowFn,
   })
 

@@ -5,6 +5,7 @@ import { MemoryQueueSink } from './ingest/memory-queue-sink.js'
 import { MaintenanceScheduler } from './jobs/scheduler.js'
 import { createLogger } from './observability/logger.js'
 import { startMetricsServer, TelemetryMetrics } from './observability/metrics.js'
+import { MysqlAdminRepository } from './storage/admin-repo.js'
 import { MysqlEventRepository } from './storage/event-repo.js'
 import { MysqlFeedbackRepository } from './storage/feedback-repo.js'
 import { createMysqlPool } from './storage/mysql-pool.js'
@@ -19,6 +20,7 @@ async function main(): Promise<void> {
   const eventRepo = new MysqlEventRepository(pool)
   const feedbackRepo = new MysqlFeedbackRepository(pool)
   const privacyRepo = new MysqlPrivacyRepository(pool)
+  const adminRepo = new MysqlAdminRepository(pool)
 
   if (config.sinkType !== 'memory') {
     throw new Error(
@@ -51,6 +53,7 @@ async function main(): Promise<void> {
     eventRepo,
     feedbackRepo,
     privacyRepo,
+    adminRepo,
     isShuttingDown: () => shuttingDown,
   })
 
@@ -113,6 +116,7 @@ async function main(): Promise<void> {
       metricsHost: config.metricsHost,
       metricsPort: config.metricsPort,
       sinkType: config.sinkType,
+      adminDashboardEnabled: Boolean(config.adminToken),
     },
     'dsh-duckmap telemetry server listening',
   )

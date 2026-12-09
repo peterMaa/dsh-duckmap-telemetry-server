@@ -44,10 +44,47 @@ export function evaluateOrigin(
   return { allowed: false }
 }
 
+export function isSameHostOrigin(
+  originHeader: string | undefined,
+  hostHeader: string | undefined,
+): boolean {
+  if (!originHeader || !hostHeader) return false
+  try {
+    const u = new URL(originHeader)
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false
+    return u.host.toLowerCase() === hostHeader.trim().toLowerCase()
+  } catch {
+    return false
+  }
+}
+
 export function applyCorsHook(policy: CorsPolicy) {
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const originHeader =
       typeof request.headers.origin === 'string' ? request.headers.origin : undefined
+    const path = request.url.split('?')[0] ?? ''
+    const isAdminRoute = path === '/admin' || path.startsWith('/admin/')
+
+    if (isAdminRoute && originHeader !== undefined && originHeader !== '') {
+      const forwardedHost =
+        typeof request.headers['x-forwarded-host'] === 'string'
+          ? request.headers['x-forwarded-host'].split(',')[0]
+          : undefined
+      const hostHeader =
+        forwardedHost || (typeof request.headers.host === 'string' ? request.headers.host : undefined)
+      if (isSameHostOrigin(originHeader, hostHeader)) {
+        reply.header('access-control-allow-origin', originHeader.trim())
+        reply.header('vary', 'Origin')
+        reply.header('access-control-allow-methods', 'GET, POST, PATCH, OPTIONS')
+        reply.header('access-control-allow-headers', 'Content-Type, Authorization, X-Admin-Token')
+        reply.header('access-control-max-age', '3600')
+        if (request.method === 'OPTIONS') {
+          return reply.code(204).send()
+        }
+        return
+      }
+    }
+
     const check = evaluateOrigin(originHeader, policy)
 
     if (!check.allowed) {

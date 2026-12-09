@@ -28,12 +28,12 @@ services:
       - telemetry_net
 
   telemetry-server:
-    image: crpi-dxi6oenfpd6hloje.cn-guangzhou.personal.cr.aliyuncs.com/geos/dsh-duckmap-telemetry-server:${IMAGE_TAG:-V-0.1}
+    image: crpi-dxi6oenfpd6hloje.cn-guangzhou.personal.cr.aliyuncs.com/geos/dsh-duckmap-telemetry-server:${IMAGE_TAG:-V-0.2}
     build:
       context: .
       dockerfile: Dockerfile
       args:
-        APP_VERSION: ${APP_VERSION:-V-0.1}
+        APP_VERSION: ${APP_VERSION:-V-0.2}
     container_name: duckmap-telemetry-server
     restart: unless-stopped
     stop_grace_period: 30s
@@ -42,7 +42,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      APP_VERSION: ${APP_VERSION:-V-0.1}
+      APP_VERSION: ${APP_VERSION:-V-0.2}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       HOST: 0.0.0.0
       PORT: 8080
@@ -60,6 +60,7 @@ services:
       MYSQL_POOL_LIMIT: ${MYSQL_POOL_LIMIT:-16}
       WAL_DIR: /var/lib/telemetry/wal
       SHUTDOWN_DRAIN_MS: 20000
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       ENABLE_JOBS: ${ENABLE_JOBS:-true}
     ports:
       # 默认直出 IP 1.15.112.25:8080；后期接入 Caddy/Nginx 反代时可改为 127.0.0.1:8080:8080
