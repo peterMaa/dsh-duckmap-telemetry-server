@@ -1,5 +1,4 @@
-import Fastify, { type FastifyInstance } from 'fastify'
-import type { TypeBoxTypeProvider } from '@fastify/type-provider-typebox'
+import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify'
 import type { Logger } from 'pino'
 import type { AppConfig } from './config.js'
 import { ERROR_CODES } from './contracts/constants.js'
@@ -31,8 +30,8 @@ export interface BuildAppDeps {
 export function buildApp(deps: BuildAppDeps): FastifyInstance {
   const nowFn = deps.now ?? (() => Date.now())
 
-  const app = Fastify({
-    loggerInstance: deps.logger,
+  const app: FastifyInstance = Fastify({
+    loggerInstance: deps.logger as FastifyBaseLogger,
     trustProxy: deps.config.trustProxy,
     disableRequestLogging: true,
     genReqId: () => `req_${generateUuidV7(nowFn())}`,
@@ -45,7 +44,7 @@ export function buildApp(deps: BuildAppDeps): FastifyInstance {
         useDefaults: false,
       },
     },
-  }).withTypeProvider<TypeBoxTypeProvider>()
+  })
 
   const corsPolicy = createCorsPolicy(deps.config.allowedOrigins)
   const rateLimiter =
