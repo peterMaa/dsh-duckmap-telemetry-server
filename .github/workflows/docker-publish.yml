@@ -95,6 +95,8 @@ jobs:
           file: ./Dockerfile
           platforms: ${{ steps.meta.outputs.platforms }}
           push: true
+          provenance: false
+          sbom: false
           build-args: |
             APP_VERSION=${{ steps.meta.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}

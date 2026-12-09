@@ -21,8 +21,11 @@ else
 fi
 
 echo "[2/4] Building Docker image ${IMAGE_LOCAL} (platform=${PLATFORM}, APP_VERSION=${VERSION})..."
+# 阿里云个人版 ACR 不支持 Buildx 默认生成的 OCI attestation (application/vnd.oci.empty.v1+json)
 docker build \
   --platform "${PLATFORM}" \
+  --provenance=false \
+  --sbom=false \
   --build-arg "APP_VERSION=${VERSION}" \
   -t "${IMAGE_LOCAL}" \
   -t "${IMAGE_REMOTE}" \
