@@ -232,7 +232,8 @@ export class InMemoryAdminRepo {
   }
 
   async getOverview(days) {
-    const events = this.eventRepo.events
+    const events = [...this.eventRepo.events.values()]
+    const feedbacks = [...this.feedbackRepo.rows.values()]
     return {
       days,
       summary: {
@@ -245,7 +246,7 @@ export class InMemoryAdminRepo {
         window_events: events.length,
         tool_calls: events.filter((e) => e.event_name === 'tool.invoked').length,
         tool_error_rate_pct: 0,
-        open_feedback_count: this.feedbackRepo.items.filter((_, idx) => (this.triageMap.get(idx + 1) ?? 0) === 0).length,
+        open_feedback_count: feedbacks.filter((_, idx) => (this.triageMap.get(idx + 1) ?? 0) === 0).length,
         pending_deletions_count: 0,
       },
       daily_trend: [],
@@ -274,7 +275,8 @@ export class InMemoryAdminRepo {
   }
 
   async listFeedback(query) {
-    const all = this.feedbackRepo.items.map((fb, idx) => ({
+    const feedbacks = [...this.feedbackRepo.rows.values()]
+    const all = feedbacks.map((fb, idx) => ({
       id: idx + 1,
       feedback_id: fb.feedback_id,
       uid_preview: `${fb.uid.slice(0, 8)}…${fb.uid.slice(-4)}`,
@@ -312,7 +314,7 @@ export class InMemoryAdminRepo {
   }
 
   async updateFeedbackTriage(id, triageStatus) {
-    if (id < 1 || id > this.feedbackRepo.items.length) return false
+    if (id < 1 || id > this.feedbackRepo.rows.size) return false
     this.triageMap.set(id, triageStatus)
     return true
   }

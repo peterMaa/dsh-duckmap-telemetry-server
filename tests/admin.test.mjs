@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createTestHarness, makeFeedbackPayload, signHeaders } from './helpers.mjs'
+import { createTestHarness, makeFeedbackBody, signPayload } from './helpers.mjs'
 
 test('admin dashboard is disabled (404) when ADMIN_TOKEN is not configured', async () => {
   const h = await createTestHarness({ ADMIN_TOKEN: '' })
@@ -65,12 +65,12 @@ test('admin dashboard enforces Bearer auth, brute-force limit, and supports over
     assert.equal(ov.data.days, 14)
 
     // 4. Seed feedback via public endpoint, then list & triage via admin API
-    const fbPayload = makeFeedbackPayload({ comment: '地图导出 4K 很清晰，建议支持图例拖拽' })
-    const fbRaw = JSON.stringify(fbPayload)
+    const fbBody = makeFeedbackBody({ comment: '地图导出 4K 很清晰，建议支持图例拖拽' })
+    const { payload: fbRaw, headers: fbHeaders } = signPayload(fbBody)
     const fbPost = await h.app.inject({
       method: 'POST',
       url: '/v1/telemetry/feedback',
-      headers: signHeaders(fbRaw, fbPayload.sent_at),
+      headers: fbHeaders,
       payload: fbRaw,
     })
     assert.equal(fbPost.statusCode, 201)
