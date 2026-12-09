@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.env.*
+node_modules
+dist
+wal
+tests
+deploy
+sql
+scripts
+*.md
+*.log
+.DS_Store

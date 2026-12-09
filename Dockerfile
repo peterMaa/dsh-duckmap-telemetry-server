@@ -11,9 +11,13 @@ RUN npm run build
 
 # Stage 2: Minimal production runtime (non-root)
 FROM node:24-alpine AS runtime
+ARG APP_VERSION=V-0.1
+LABEL org.opencontainers.image.title="dsh-duckmap-telemetry-server" \
+      org.opencontainers.image.version="${APP_VERSION}"
 WORKDIR /app
 
 ENV NODE_ENV=production \
+    APP_VERSION=${APP_VERSION} \
     HOST=0.0.0.0 \
     PORT=8080 \
     METRICS_HOST=127.0.0.1 \

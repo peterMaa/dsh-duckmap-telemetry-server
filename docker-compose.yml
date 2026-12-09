@@ -28,9 +28,12 @@ services:
       - telemetry_net
 
   telemetry-server:
+    image: crpi-dxi6oenfpd6hloje.cn-guangzhou.personal.cr.aliyuncs.com/geos/dsh-duckmap-telemetry-server:${IMAGE_TAG:-V-0.1}
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-V-0.1}
     container_name: duckmap-telemetry-server
     restart: unless-stopped
     stop_grace_period: 30s
@@ -39,6 +42,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
+      APP_VERSION: ${APP_VERSION:-V-0.1}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       HOST: 0.0.0.0
       PORT: 8080

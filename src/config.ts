@@ -104,7 +104,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const cfg: AppConfig = {
     nodeEnv,
     logLevel: envStr(env, 'LOG_LEVEL', nodeEnv === 'test' ? 'silent' : 'info'),
-    appVersion: envStr(env, 'APP_VERSION', '0.1.0'),
+    appVersion: envStr(env, 'APP_VERSION', 'V-0.1'),
     host: envStr(env, 'HOST', '0.0.0.0'),
     port: envInt(env, 'PORT', 8080),
     metricsHost: envStr(env, 'METRICS_HOST', '127.0.0.1'),
